@@ -403,6 +403,36 @@ class Test_Users_Controller extends WP_UnitTestCase {
 		}
 	}
 
+	/** A network can report assigned super admins without granting them request permissions. */
+	public function test_inventory_super_admin_filter_only_affects_the_roster() : void {
+		if ( ! is_multisite() ) {
+			self::markTestSkipped( 'Super admin access is multisite only.' );
+		}
+
+		$site_id = (int) self::factory()->blog->create();
+		$login   = get_userdata( $this->person )->user_login;
+		$filter  = static function ( array $logins ) use ( $login ) : array {
+			$logins[] = $login;
+			return $logins;
+		};
+
+		self::assertFalse( $this->user_in_response( $this->person )['is_super_admin'] );
+		add_filter( 'keyring_site_inventory_super_admins', $filter );
+
+		try {
+			$user        = $this->user_in_response( $this->person );
+			$memberships = array_column( $user['memberships'], null, 'site_id' );
+
+			self::assertTrue( $user['is_super_admin'] );
+			self::assertTrue( $memberships[ $site_id ]['implied_by_super_admin'] );
+			self::assertFalse( $memberships[ get_current_blog_id() ]['implied_by_super_admin'] );
+			self::assertFalse( is_super_admin( $this->person ) );
+			self::assertSame( 403, $this->dispatch( [], $this->person )->get_status() );
+		} finally {
+			remove_filter( 'keyring_site_inventory_super_admins', $filter );
+		}
+	}
+
 	/**
 	 * Serving the roster never switches into another site.
 	 *
