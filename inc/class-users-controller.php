@@ -90,7 +90,19 @@ class Users_Controller extends Inventory_Controller {
 			);
 		}
 
-		$this->super_admins = is_multisite() ? array_flip( get_super_admins() ) : [];
+		if ( is_multisite() ) {
+			/**
+			 * Filters the super admin logins reported in the inventory.
+			 *
+			 * Networks can restrict super admin privileges for a request while
+			 * still reporting the assigned roles and their implied memberships.
+			 *
+			 * @param string[] $logins Super admin logins from get_super_admins().
+			 */
+			$logins = apply_filters( 'keyring_site_inventory_super_admins', get_super_admins() );
+
+			$this->super_admins = array_flip( $logins );
+		}
 
 		// Capabilities first, so roles are read only for the sites this page references.
 		// Reading them network-wide switches into every site, and would fail the whole

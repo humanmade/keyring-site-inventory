@@ -74,6 +74,7 @@ usual choice because it is revocable and scoped to one account.
 | Filter | Purpose |
 | --- | --- |
 | `keyring_site_inventory_capability` | Capability required to read either collection. Defaults to `keyring_read_site_inventory`. |
+| `keyring_site_inventory_super_admins` | Multisite logins used for `is_super_admin` and implied memberships. Defaults to `get_super_admins()`. This only changes the roster and grants no capabilities. |
 
 ## Why not the core users endpoint
 
